@@ -1,0 +1,46 @@
+import re
+# (rubro, regex) en orden de prioridad
+R=[
+("Seguridad electrónica (CCTV, alarmas, control de acceso, incendio)", r"central de incendio|extintor|matafuego|hidrante|sistemas? de incendio|incendio|c[aá]mara.{0,25}(vigil|cctv|ip\b|domo|ptz)|cctv|videovigil|vigilancia electr|\bvms\b|alarma|detecci[oó]n.{0,15}incendio|control de acceso|cerco el[eé]ctrico|monitoreo de (sistemas de )?seguridad"),
+("Vigilancia física y seguridad privada", r"servicio de (vigilancia|seguridad|custodia|guardia)|guardias? de seguridad|serenos?|portería|vigilancia (f[ií]sica|presencial)|personal para monitoreo y vigilancia"),
+("Medicamentos e insumos médicos", r"panel de genes|inhibidor|dilatador|introductor|contraste|tromboelast|hidr[oó]xido de aluminio|repelente|asistencia m[eé]dica|emergencia y urgencia|farmacia|ablaci|endodoncia|ortodoncia|\bdea\b|botiqu[ií]n|lactario|biber[oó]n|levonorg|\bmcg\b|\bmg\b|hemograma|eritrosed|recetario|caldo|cultivo|medicament|f[aá]rmaco|inyectable|comprimido|ampolla|insulina|vacuna|sutura|cat[eé]ter|jeringa|aguja|gasa|guante.{0,10}(examen|cirug|l[aá]tex|nitrilo)|reactivo|descartable|material m[eé]dico|insumos? (m[eé]dic|hospital|quir[uú]rg|odontol|de enfermer)|sonda|vendas?|ap[oó]sito|oxígeno|ox[ií]geno medicinal|pr[oó]tesis|stent|implante|dializ|hemodi|sangre|test r[aá]pido|diab[eé]t|sensores de monitoreo continuo|odontol|ortopedi"),
+("Equipamiento médico y de laboratorio", r"hplc|espir[oó]metro|esfigmoman|equipo.{0,20}(m[eé]dic|laboratorio|odontol|diagn)|ec[oó]graf|monitor multipar|desfibril|ventilador mec|autoclave|microscop|centr[ií]fug|espectr|cromat|incubadora|electrocardi|rayos x|tom[oó]graf|resonador|mam[oó]graf|camilla|silla de ruedas|cama (hospital|cl[ií]nica)|laboratorio"),
+("Tecnología: informática, redes y telecom", r"comprobador port[aá]til para cableado|tester|rj ?12|red hat|linux|hdmi|vga|geoserver|diplexor|lector(es)? de c[eé]dula|inform[aá]tic|computador|notebook|laptop|\bpc\b|servidor|software|licencia|impresora|toner|t[oó]ner|cartucho|switch|router|cableado estructurado|fibra [oó]ptica|cable utp|patch|rj ?45|wi-?fi|access point|data ?center|sala datos|almacenamiento|disco (duro|ssd)|monitor(es)? de|tablet|celular|telefon[ií]a|radio(comunicaci|s port)|antena|ups\b|hardware|inteligencia artificial|aplicaci[oó]n|sistema de gesti[oó]n|ciberseg|esc[aá]ner|proyector"),
+("Climatización y refrigeración", r"equipos de aire|ventiladores? de techo|aire acondicionado|climatiz|hvac|calefacci|caldera|refrigeraci|split|chiller|ventilaci[oó]n|bomba de calor|c[aá]mara fr[ií]a"),
+("Electricidad e iluminación", r"descargador|inyecci[oó]n (de )?corriente|spot|columnas? met[aá]lic|acometida|aterramiento|cable super|xlpe|caja ip ?55|electromec[aá]nic|el[eé]ctric|luminaria|iluminaci|alumbrado|transformador|cable (de )?(energ|cobre|baja|media|alta)|conductor|medidor|seccionador|interruptor|disyuntor|tablero|generador|grupo electr[oó]geno|bater[ií]a|l[aá]mpara|led\b|subestaci|aislador|poste|morseto|fusible|panel(es)? solar|fotovolt"),
+("Agua, saneamiento y redes hidráulicas", r"[oó]smosis|floculante|coagulante|lagunas de tratamiento|efluente|agua potable|saneamiento|redes de agua|tuber[ií]a|ca[nñ]er[ií]a|ca[nñ]o|v[aá]lvula|bomba(s)? (dosificad|centr[ií]fug|sumerg|de agua)|caudal[ií]metro|sulfato de aluminio|cloro|hipoclorito|polielectrol|potabiliz|colector|pozo|perforaci|hidr[aá]ulic|desobstrucci|barom[eé]tric|manguera"),
+("Obra civil y mantenimiento edilicio", r"dragado|draga|acarreo|oleoducto|poliducto|c[aá]lculo de estructura|film polarizado|desagote|cerrajer|gimnasio|refugios|readecuaci|ducha|cisterna|monocomando|obra|construcci[oó]n|reparaci[oó]n (de|del) (edificio|local|techo|fachada|ba[nñ]o)|refacci|reforma|acondicionamiento|albañil|pintura|impermeabiliz|sanitari|carpinter|herrer[ií]a|aberturas|vidrio|techado|pavimento|bacheo|veredas?|hormig[oó]n|asfalt|carpeta asf|muro|demolici|cubiertas?|mantenimiento edilicio|mantenimiento (de|del) (edificio|local)|ascensor|portón|cortinas? de enrollar|piso"),
+("Materiales de construcción y ferretería", r"barraca|remache|arandela|niveles de|machete|malla|tanza|cinta adhesiva|ferreter|herramient|tornill|bulon|clavo|cemento|portland|arena|piedra|balasto|ladrillo|bloque|perfil|chapa|hierro|acero|madera|tabl[oó]n|pintura|adhesivo|sellador|amoladora|taladro|soldadura|electrodo|candado|cerradura|escalera"),
+("Vehículos, maquinaria, repuestos y combustible", r"toma de fuerza|carburador|balde combinado|minicargador|bobcat|unidades vehiculares|carro de carga|veh[ií]culo|cami[oó]n|camioneta|auto(m[oó]vil)?|ómnibus|omnibus|moto|neum[aá]tico|c[aá]maras y neum|repuesto|lubricant|aceite (de motor|hidr)|filtro|combustible|gasoil|nafta|maquinaria|retroexcavadora|motoniveladora|tractor|grúa|grua|equipo vial|equipos viales|flota|taller mec|mantenimiento (mec[aá]nico|de veh)|chapa y pintura|bater[ií]as? (de|para) veh"),
+("Vestimenta, uniformes, calzado y EPP", r"bastones? policial|trajes? antiexposici|neopreno|delantal|cortina|tapiz|uniforme|vestimenta|ropa|calzado|botas?|zapatos?|championes|camisa|pantal[oó]n|campera|chaleco|casco|equipo de protecci[oó]n|\bepp\b|guantes? de (trabajo|seguridad|cuero|nitrilo)|lentes de seguridad|protecci[oó]n personal|textil|toalla|s[aá]bana|frazada|colch[oó]n"),
+("Alimentación y catering", r"pescado|merluza|productos del mar|comedor|bidones? de agua|aliment|v[ií]veres|comida|almuerzo|catering|carne|pollo|frutas?|verduras?|hortaliz|l[aá]cteo|leche|pan\b|panificad|yerba|az[uú]car|arroz|fideo|harina|aceite comestible|conserva|bebida|agua mineral|caf[eé]|merienda|canasta"),
+("Limpieza, higiene y residuos", r"limpieza|higiene|higi[eé]nic|detergente|desinfect|jab[oó]n|papel higi|toalla de papel|bolsas? de residuo|residuos|recolecci[oó]n|barrido|fumigaci|desratiz|control de plagas|lavander[ií]a|lavado"),
+("Mobiliario, oficina y papelería", r"pizarra|marcadores|vinilos|brazo para monitor|mobiliario|mueble|silla|escritorio|mesa|estanter|armario|locker|papeler[ií]a|papel|resma|útiles|[uú]tiles de oficina|carpeta|sobre|impres(i[oó]n|os) (gr[aá]fic|de)|imprenta|folleter|libro|cuaderno|sello|biblioratos?"),
+("Servicios profesionales, consultoría, capacitación y comunicación", r"consultor|asesor|auditor|estudio|dise[nñ]o|proyecto ejecutivo|capacitaci|curso|taller de|formaci[oó]n|publicidad|comunicaci[oó]n|campa[nñ]a|eventos?|espect[aá]culo|audiovisual|filmaci|fotograf|producci[oó]n|piezas musicales|traducci|relevamiento|tasaci|encuesta|evaluaci[oó]n de"),
+("Transporte, fletes y arrendamientos", r"transporte|flete|traslado|mudanza|arrendamiento|alquiler|leasing|pasajes?|ómnibus|remise|ambulancia|log[ií]stica|correo|courier|mensajer"),
+("Imprenta, señalética y publicidad", r"señal[eé]tica|serigraf|alucobond|alucubond|cartel|gigantograf|imprenta|impresi[oó]n gr[aá]fica|publicitari|gu[ií]as? de beneficios|vasos|remitos"),
+("Instrumentación y equipamiento industrial", r"instrumentaci|dosificador|balanza|hmi|turbina|detector multigas|compresor|soldadora|torno|equipo industrial|motor(es)? el[eé]ctric|variador"),
+("Deporte, recreación y cultura", r"deport|recreaci|megáfono|meg[aá]fono|atril|instrumentos? musical|pelota|juegos? infantil"),
+("Servicios sociales, cuidados y otros servicios", r"centro diurno|residencia para adultos|agencia de empleo|provisi[oó]n de personal|proveedora de personal|personal t[eé]cnico|t[eé]cnico.{0,30}servicio|guarder[ií]a|cuidados|emergencia m[oó]vil|[aá]rea protegida|toma de lecturas|destrucci[oó]n y disposici|lectura de medidores|call center|atenci[oó]n telef"),
+("Espacios verdes, agro y veterinaria", r"arreglos? floral|cantero|enfardadora|jardin|espacios? verdes?|poda|corte de (pasto|c[eé]sped)|c[eé]sped|[aá]rboles?|forestal|semilla|fertiliz|agroqu[ií]m|herbicida|plaguicida|ganado|veterin|bovino|equino|forraje|raci[oó]n|vivero|plantas?"),
+]
+PRE=[
+("Seguridad electrónica (CCTV, alarmas, control de acceso, incendio)", r"cctv|videovigil|video ?vigilancia|c[aá]maras? de vigilancia"),
+("Alimentación y catering", r"carne|pollo|merluza|comedor"),
+("Vehículos, maquinaria, repuestos y combustible", r"neum[aá]tico|cubiertas? \\d|camioneta|cami[oó]n|camiones"),
+("Tecnología: informática, redes y telecom", r"software|plataforma de gesti|equipamiento de comunicaciones|impresi[oó]n gestionad|fotocopiadora"),
+("Mobiliario, oficina y papelería", r"electrodom|retapiz"),
+("Transporte, fletes y arrendamientos", r"arrendamiento de (un )?inmueble"),
+("Obra civil y mantenimiento edilicio", r"salvaescalera|ascensor|elevador|geotextil"),
+("Electricidad e iluminación", r"detector(es)? de paso"),
+("Concesiones, ventas y remates del Estado", r"concesi[oó]n|en desuso|remate|enajenaci|venta de (los |la |el )?(cables|chatarra|materiales|veh)"),
+("Servicios sociales, cuidados y otros servicios", r"servicios? de mozo|telefonista|provisi[oó]n de personal"),
+("Mobiliario, oficina y papelería", r"vajilla|utensilios de cocina|cortinas?(?! de enrollar)"),
+("Servicios profesionales, consultoría, capacitación y comunicación", r"plan maestro|plan director|arquitect[oa]|ingenier[oa] (junior|senior)"),
+("Instrumentación y equipamiento industrial", r"plegadora|cizalla|equipamiento para taller"),
+]
+CR=[(n,re.compile(p,re.I)) for n,p in PRE+R]
+def clasif(text):
+    for n,c in CR:
+        if c.search(text): return n
+    return "Otros / sin clasificar"
